@@ -169,7 +169,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("filtroMes").addEventListener("change", mostrarIndicadores);
     document.getElementById("filtroAnio").addEventListener("change", mostrarIndicadores);
     document.getElementById("mostrarCategoria").addEventListener("click", () => { document.getElementById("formularioCategoria").hidden = !document.getElementById("formularioCategoria").hidden; });
-    document.getElementById("formularioCategoria").addEventListener("submit", async (evento) => { evento.preventDefault(); await solicitarApi("/api/categorias-gasto", { method: "POST", body: JSON.stringify({ nombre: document.getElementById("categoriaNombre").value, color: document.getElementById("categoriaColor").value, descripcion: document.getElementById("categoriaDescripcion").value }) }); evento.currentTarget.reset(); evento.currentTarget.hidden = true; await cargarCategorias(); });
+    document.getElementById("formularioCategoria").addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        const formulario = evento.currentTarget;
+        const mensaje = document.getElementById("mensajeCategoria");
+        const boton = formulario.querySelector("button[type=submit]");
+        boton.disabled = true;
+        mensaje.textContent = "";
+        try {
+            await solicitarApi("/api/categorias-gasto", { method: "POST", body: JSON.stringify({ nombre: document.getElementById("categoriaNombre").value, color: document.getElementById("categoriaColor").value, descripcion: document.getElementById("categoriaDescripcion").value }) });
+            formulario.reset();
+            formulario.hidden = true;
+            await cargarCategorias();
+        } catch (error) {
+            mensaje.textContent = error.message;
+        } finally {
+            boton.disabled = false;
+        }
+    });
     document.getElementById("servicioFecha").value = hoyISO();
     document.getElementById("formularioServicio").addEventListener("submit", async (evento) => { evento.preventDefault(); await solicitarApi("/api/servicios-recurrentes", { method: "POST", body: JSON.stringify({ nombre: document.getElementById("servicioNombre").value, monto: document.getElementById("servicioMonto").value, categoriaId: document.getElementById("servicioCategoria").value, frecuencia: document.getElementById("servicioFrecuencia").value, fechaVencimiento: document.getElementById("servicioFecha").value }) }); evento.currentTarget.reset(); document.getElementById("servicioFecha").value = hoyISO(); await cargarServicios(); });
     document.getElementById("exportarHistorial").addEventListener("click", () => {

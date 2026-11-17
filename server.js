@@ -411,7 +411,16 @@ async function handleApi(request, response, pathname) {
         const nombre = String(body.nombre || "").trim();
         const color = /^#[0-9a-f]{6}$/i.test(String(body.color || "")) ? body.color : "#2f7568";
         if (!nombre || nombre.length > 80) return sendJson(response, 400, { error: "El nombre de la categoría no es válido." });
-        const result = await database.run("INSERT INTO categorias_gasto (usuario_id, nombre, color, icono, descripcion) VALUES (?, ?, ?, ?, ?) RETURNING id", [user.id, nombre, color, String(body.icono || "").trim().slice(0, 50) || null, String(body.descripcion || "").trim().slice(0, 180) || null]);
+        const result = await database.run(`
+            INSERT INTO categorias_gasto (usuario_id, nombre, color, icono, descripcion)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT (usuario_id, nombre) DO UPDATE SET
+                color = EXCLUDED.color,
+                icono = EXCLUDED.icono,
+                descripcion = EXCLUDED.descripcion,
+                activa = TRUE
+            RETURNING id
+        `, [user.id, nombre, color, String(body.icono || "").trim().slice(0, 50) || null, String(body.descripcion || "").trim().slice(0, 180) || null]);
         return sendJson(response, 201, { id: result.recordset[0].id });
     }
 
