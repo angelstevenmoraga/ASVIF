@@ -19,7 +19,7 @@
                     <label for="correo"><i class="fa-solid fa-envelope"></i> Correo electrónico</label>
                     <input id="correo" type="email" autocomplete="email" required>
                 </div>
-                <button type="submit" class="btn-submit">Solicitar enlace</button>
+                <button type="submit" class="btn-submit">Enviar código</button>
                 <p id="mensaje" class="mensaje-formulario" role="alert"></p>
             </form>
             <a class="enlace-recuperacion" href="login.html">Volver a iniciar sesión</a>
@@ -30,13 +30,17 @@
         const mensaje = document.getElementById("mensaje");
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
+            const correo = document.getElementById("correo").value.trim();
             const response = await fetch("../api/auth/recovery/request", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ correo: document.getElementById("correo").value })
+                body: JSON.stringify({ correo })
             });
-            const data = await response.json();
+            const data = await response.json().catch(() => ({}));
             mensaje.textContent = data.mensaje || data.error || "No se pudo procesar la solicitud.";
+            if (response.ok) {
+                window.location.href = `restablecer.html?correo=${encodeURIComponent(correo)}`;
+            }
         });
     </script>
 </body>

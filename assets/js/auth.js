@@ -203,24 +203,42 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sidebar) {
         sidebar.setAttribute("aria-hidden", "false");
 
+        const etiquetaHerramientas = [...sidebar.querySelectorAll(".panel-etiqueta")]
+            .find((etiqueta) => etiqueta.textContent.trim().toLowerCase() === "herramientas");
+        if (etiquetaHerramientas && !sidebar.querySelector(".panel-herramientas-scroll")) {
+            const herramientas = document.createElement("div");
+            herramientas.className = "panel-herramientas-scroll";
+            let elemento = etiquetaHerramientas.nextElementSibling;
+            while (elemento && !elemento.classList.contains("panel-espaciador")) {
+                const siguiente = elemento.nextElementSibling;
+                herramientas.append(elemento);
+                elemento = siguiente;
+            }
+            etiquetaHerramientas.after(herramientas);
+            herramientas.addEventListener("wheel", (evento) => evento.stopPropagation());
+        }
+
         sidebar.querySelectorAll("a, .panel-salir").forEach((elemento) => {
             const nombre = elemento.textContent.trim();
             if (nombre) elemento.setAttribute("title", nombre);
         });
 
+        const paginaActual = window.location.pathname.split("/").pop() || "index.html";
+
         sidebar.querySelectorAll("a").forEach((enlace) => {
-            enlace.addEventListener("click", () => sidebar.setAttribute("aria-hidden", "false"));
+            enlace.addEventListener("click", (evento) => {
+                sidebar.setAttribute("aria-hidden", "false");
+            });
+        });
+
+        document.querySelectorAll(".panel-lateral a[href]").forEach((enlace) => {
+            const destino = enlace.getAttribute("href").split("/").pop();
+            if (destino === paginaActual) {
+                enlace.classList.add("activo");
+                enlace.setAttribute("aria-current", "page");
+            }
         });
     }
-
-    const paginaActual = window.location.pathname.split("/").pop() || "index.html";
-    document.querySelectorAll(".panel-lateral a[href]").forEach((enlace) => {
-        const destino = enlace.getAttribute("href").split("/").pop();
-        if (destino === paginaActual) {
-            enlace.classList.add("activo");
-            enlace.setAttribute("aria-current", "page");
-        }
-    });
 
     const menuBoton = document.querySelector(".menu-boton");
     const menu = document.querySelector("#menu-navegacion");

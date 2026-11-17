@@ -20,6 +20,7 @@
         <a class="activo" href="ingresos-gastos.html"><i class="fa-solid fa-chart-pie"></i>Ingresos y gastos</a>
         <a href="ahorro.html"><i class="fa-solid fa-piggy-bank"></i>Plan de ahorro</a>
         <a href="punto-equilibrio.html"><i class="fa-solid fa-scale-balanced"></i>Punto de equilibrio</a>
+        <a class="nav-cobros-pagos" href="deudas.html"><i class="fa-solid fa-calendar-check"></i>Cobros y pagos</a>
         <a href="conversor-moneda.html"><i class="fa-solid fa-money-bill-transfer"></i>Conversor de monedas</a>
         <div class="panel-espaciador"></div>
         <button type="button" class="panel-salir" data-cerrar-sesion><i class="fa-solid fa-right-from-bracket"></i>Cerrar sesión</button>
@@ -34,39 +35,41 @@
             </div>
             <span class="icono-modulo"><i class="fa-solid fa-chart-pie"></i></span>
         </section>
+        <section class="indicadores-financieros">
+            <article><small>INGRESOS DEL PERÍODO</small><strong id="totalIngreso">C$ 0.00</strong><span>Datos registrados y salario del perfil</span></article>
+            <article><small>GASTOS DEL PERÍODO</small><strong id="totalGasto">C$ 0.00</strong><span>Solo gastos confirmados</span></article>
+            <article class="indicador-destacado"><small>BALANCE DISPONIBLE</small><strong id="residuo">C$ 0.00</strong><span id="porcentajeUtilizado">0% utilizado</span></article>
+        </section>
         <section class="contenedor">
-            <!-- Ingresos -->
-            <div class="bloque bloque-revelar">
-                <h2>Ingreso</h2>
-                <label for="ingreso-salario">Salario: <input id="ingreso-salario" type="number" class="ingreso" min="0" step="0.01"></label>
-                <label for="ingreso-acciones">Acciones: <input id="ingreso-acciones" type="number" class="ingreso" min="0" step="0.01"></label>
-                <label for="ingreso-otros">Otros: <input id="ingreso-otros" type="number" class="ingreso" min="0" step="0.01"></label>
+            <div class="bloque formulario-gasto bloque-revelar">
+                <div class="bloque-cabecera"><div><p class="etiqueta">REGISTRAR</p><h2>Nuevo gasto</h2></div><i class="fa-solid fa-receipt"></i></div>
+                <form id="formularioGasto">
+                    <label>Descripción<input id="gastoDescripcion" type="text" maxlength="160" placeholder="Compra del supermercado" required></label>
+                    <div class="campos-dobles"><label>Cantidad<input id="gastoMonto" type="number" min="0.01" step="0.01" required></label><label>Fecha<input id="gastoFecha" type="date" required></label></div>
+                    <div class="campos-dobles"><label>Categoría<select id="gastoCategoria" required></select></label><label>Método de pago<select id="gastoMetodo"><option value="">No especificado</option><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option><option>Otro</option></select></label></div>
+                    <label>Notas adicionales<textarea id="gastoNotas" maxlength="500" placeholder="Opcional"></textarea></label>
+                    <label class="comprobante">Factura o comprobante<input id="gastoComprobante" type="file" accept="image/*,.pdf"><small>Preparado para futura lectura OCR. Confirma los datos antes de guardar.</small></label>
+                    <button type="submit"><i class="fa-solid fa-plus"></i> Guardar gasto</button><p id="mensajeGasto" role="status"></p>
+                </form>
             </div>
-
-            <!-- Gastos -->
-            <div class="bloque bloque-revelar">
-                <h2>Gastos</h2>
-                <label for="gasto-alquiler">Renta/Alquiler: <input id="gasto-alquiler" type="number" class="gasto" min="0" step="0.01"></label>
-                <label for="gasto-alimento">Alimento: <input id="gasto-alimento" type="number" class="gasto" min="0" step="0.01"></label>
-                <label for="gasto-servicios">Servicios básicos: <input id="gasto-servicios" type="number" class="gasto" min="0" step="0.01"></label>
-                <label for="gasto-vehiculo">Vehículo: <input id="gasto-vehiculo" type="number" class="gasto" min="0" step="0.01"></label>
-                <label for="gasto-mantenimiento">Mantenimiento: <input id="gasto-mantenimiento" type="number" class="gasto" min="0" step="0.01"></label>
-                <label for="gasto-gasolina">Gasolina: <input id="gasto-gasolina" type="number" class="gasto" min="0" step="0.01"></label>
-                <label for="gasto-ocio">Ocio: <input id="gasto-ocio" type="number" class="gasto" min="0" step="0.01"></label>
-            </div>
-
-            <!-- Resumen y gráfico -->
-            <div class="bloque resumen bloque-revelar">
-                <h2>Resumen</h2>
-                <p><span class="color-ingreso"></span> Ingreso: C$ <span id="totalIngreso">0</span></p>
-                <p><span class="color-gasto"></span> Gasto: C$ <span id="totalGasto">0</span></p>
-                <p>Residuo mensual: C$ <span id="residuo">0</span></p>
-                <canvas id="grafico"></canvas>
+            <div class="bloque distribucion bloque-revelar">
+                <div class="bloque-cabecera"><div><p class="etiqueta">DISTRIBUCIÓN</p><h2>¿En qué se va?</h2></div><div class="filtro-periodo"><label>Mes<select id="filtroMes"></select></label><label>Año<select id="filtroAnio"></select></label></div></div>
+                <canvas id="grafico"></canvas><div id="detalleCategoria" class="detalle-categoria">Selecciona una categoría para ver su detalle.</div>
             </div>
         </section>
+        <section class="categorias bloque-revelar">
+            <div class="bloque-cabecera"><div><p class="etiqueta">PERSONALIZA</p><h2>Mis categorías</h2></div><button type="button" id="mostrarCategoria"><i class="fa-solid fa-plus"></i> Nueva categoría</button></div>
+            <form id="formularioCategoria" class="formulario-categoria" hidden><label>Nombre<input id="categoriaNombre" maxlength="80" required></label><label>Color<input id="categoriaColor" type="color" value="#2f7568"></label><label>Descripción<input id="categoriaDescripcion" maxlength="180"></label><button type="submit">Guardar</button></form>
+            <div id="listaCategorias" class="lista-categorias"></div>
+        </section>
+        <section class="servicios bloque-revelar">
+            <div class="bloque-cabecera"><div><p class="etiqueta">RECORDATORIOS</p><h2>Servicios recurrentes</h2></div><span class="texto-ayuda">Confirma cada pago antes de registrarlo</span></div>
+            <form id="formularioServicio" class="formulario-servicio"><label>Servicio<input id="servicioNombre" placeholder="Internet, agua o alquiler" required></label><label>Monto estimado<input id="servicioMonto" type="number" min="0.01" step="0.01" required></label><label>Categoría<select id="servicioCategoria" required></select></label><label>Frecuencia<select id="servicioFrecuencia"><option value="mensual">Mensual</option><option value="quincenal">Cada 14 días</option><option value="semanal">Semanal</option></select></label><label>Vencimiento<input id="servicioFecha" type="date" required></label><button type="submit">Guardar servicio</button></form>
+            <div id="listaServicios" class="lista-servicios"></div>
+        </section>
         <section class="historial bloque-revelar" aria-labelledby="titulo-historial">
-            <div class="historial-cabecera"><div><p class="etiqueta">SEGUIMIENTO</p><h2 id="titulo-historial">Historial financiero</h2></div><button type="button" id="exportarHistorial">Exportar CSV</button></div>
-            <div class="historial-tabla"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Monto</th></tr></thead><tbody id="historialMovimientos"><tr><td colspan="4">Cargando movimientos...</td></tr></tbody></table></div>
+            <div class="historial-cabecera"><div><p class="etiqueta">SEGUIMIENTO</p><h2 id="titulo-historial">Historial de gastos</h2></div><div class="historial-filtros"><select id="filtroCategoria"><option value="">Todas las categorías</option></select><input id="filtroDesde" type="date" aria-label="Desde"><input id="filtroHasta" type="date" aria-label="Hasta"><button type="button" id="exportarHistorial">Exportar CSV</button></div></div>
+            <div class="historial-tabla"><table><thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Monto</th><th>Comprobante</th><th>Acciones</th></tr></thead><tbody id="historialMovimientos"><tr><td colspan="6">Cargando gastos...</td></tr></tbody></table></div>
         </section>
     </main>
 

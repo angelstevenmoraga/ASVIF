@@ -6,6 +6,11 @@ const costoMostrado = document.getElementById('costoMostrado');
 const precioMostrado = document.getElementById('precioMostrado');
 const cantidadProductos = document.getElementById('cantidadProductos');
 const mensajeResultado = document.getElementById('mensajeResultado');
+const consejos = [
+    ['Separa tus costos antes de fijar precios', 'Distingue costos fijos y variables para que tu punto de equilibrio sea más realista.'],
+    ['Revisa tu punto de equilibrio cada mes', 'Si cambian tus costos o precios, también cambia la meta mínima de ventas.'],
+    ['Protege el margen de cada venta', 'Negociar mejor tus costos puede ayudarte a ganar más sin vender más unidades.']
+];
 
 const formatoMoneda = new Intl.NumberFormat('es-NI', {
     style: 'currency',
@@ -41,3 +46,7 @@ formulario.addEventListener('submit', (evento) => {
 
     resultado.hidden = false;
 });
+
+const consejoDelDia = consejos[new Date().getDate() % consejos.length];
+document.getElementById('consejo-titulo').textContent = consejoDelDia[0];
+document.getElementById('consejo-texto').textContent = consejoDelDia[1];

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/login.css">
+    <title>Restablecer contraseña - ASVIF</title>
+</head>
+<body>
+    <main class="contenedor-auth">
+        <div class="tarjeta-auth">
+            <div class="logo-auth">
+                <img src="../assets/img/asvif_Logotipo.png" alt="Logotipo de ASVIF">
+                <h2>Restablecer contraseña</h2>
+            </div>
+            <form id="form-restablecer" class="form-box activo">
+                <div class="campo">
+                    <label for="correo"><i class="fa-solid fa-envelope"></i> Correo electrónico</label>
+                    <input id="correo" type="email" autocomplete="email" required>
+                </div>
+                <div class="campo">
+                    <label for="codigo"><i class="fa-solid fa-shield-halved"></i> Código de verificación</label>
+                    <input id="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+                </div>
+                <div class="campo">
+                    <label for="password"><i class="fa-solid fa-lock"></i> Nueva contraseña</label>
+                    <input id="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+                </div>
+                <div class="campo">
+                    <label for="confirmar-password"><i class="fa-solid fa-shield-halved"></i> Confirmar contraseña</label>
+                    <input id="confirmar-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+                </div>
+                <button type="submit" class="btn-submit">Guardar contraseña</button>
+                <p id="mensaje" class="mensaje-formulario" role="alert"></p>
+            </form>
+            <a class="enlace-recuperacion" href="login.html">Volver a iniciar sesión</a>
+        </div>
+    </main>
+    <script>
+        const form = document.getElementById("form-restablecer");
+        const mensaje = document.getElementById("mensaje");
+        document.getElementById("correo").value = new URLSearchParams(window.location.search).get("correo") || "";
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const correo = document.getElementById("correo").value.trim();
+            const codigo = document.getElementById("codigo").value.trim();
+            const password = document.getElementById("password").value;
+            const confirmar = document.getElementById("confirmar-password").value;
+            if (password !== confirmar) {
+                mensaje.textContent = "Las contraseñas no coinciden.";
+                return;
+            }
+
+            const response = await fetch("../api/auth/recovery/reset", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ correo, codigo, password })
+            });
+            const data = await response.json().catch(() => ({}));
+            mensaje.textContent = data.mensaje || data.error || "No se pudo actualizar la contraseña.";
+            if (response.ok) form.reset();
+        });
+    </script>
+</body>
+</html>

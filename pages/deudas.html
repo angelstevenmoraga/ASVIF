@@ -9,19 +9,46 @@
     <title>Deudas y recordatorios | ASVIF</title>
 </head>
 <body class="pagina-protegida pagina-dashboard" data-protegida="true">
-    <main class="deudas-contenido">
+    <header class="dashboard-topbar">
+        <a class="dashboard-logo" href="panel.html"><img src="../assets/img/asvif123_Letras_Logo.png" alt="Logotipo de ASVIF"></a>
+        <a class="perfil-usuario" href="perfil.html" aria-label="Abrir perfil de usuario"><i class="fa-solid fa-circle-user"></i></a>
+    </header>
+    <aside id="panel-navegacion" class="panel-lateral sidebar" aria-label="Panel de navegación">
+        <span class="panel-etiqueta">Panel de control</span>
+        <a href="panel.html"><i class="fa-solid fa-house"></i>Inicio</a>
+        <span class="panel-etiqueta">Herramientas</span>
+        <a href="ingresos-gastos.html"><i class="fa-solid fa-chart-pie"></i>Ingresos y gastos</a>
+        <a href="ahorro.html"><i class="fa-solid fa-piggy-bank"></i>Plan de ahorro</a>
+        <a href="punto-equilibrio.html"><i class="fa-solid fa-scale-balanced"></i>Punto de equilibrio</a>
+        <a class="activo nav-cobros-pagos" href="deudas.html"><i class="fa-solid fa-calendar-check"></i>Cobros y pagos</a>
+        <a href="conversor-moneda.html"><i class="fa-solid fa-money-bill-transfer"></i>Conversor de monedas</a>
+        <div class="panel-espaciador"></div>
+        <button type="button" class="panel-salir" data-cerrar-sesion><i class="fa-solid fa-right-from-bracket"></i>Cerrar sesión</button>
+    </aside>
+    <main class="deudas-contenido main-content">
         <a class="volver-panel" href="panel.html"><i class="fa-solid fa-arrow-left"></i> Volver al panel</a>
-        <header class="deudas-encabezado"><p class="etiqueta">CONTROL DE DEUDAS</p><h1>Que ninguna cuota se te pase</h1><p>Registra fechas, cuotas y abonos para mantener tu plan bajo control.</p></header>
+        <header class="deudas-encabezado"><p class="etiqueta">COBROS Y PAGOS A TIEMPO</p></header>
+        <aside class="alarma-cuota" id="alarma-cuota" role="status" aria-live="polite" hidden>
+            <span class="alarma-cuota-icono"><i class="fa-solid fa-bell"></i></span>
+            <div><strong>Cuota programada</strong><p>Tu próximo pago quedó agregado al calendario.</p></div>
+            <button type="button" class="alarma-cuota-cerrar" id="cerrar-alarma-cuota" aria-label="Cerrar aviso"><i class="fa-solid fa-xmark"></i></button>
+        </aside>
         <form id="form-deuda" class="deuda-form">
             <label>Nombre de la deuda<input id="deuda-nombre" maxlength="120" placeholder="Tarjeta, préstamo o crédito" required></label>
             <label>Saldo total<input id="deuda-saldo" type="number" min="0.01" step="0.01" required></label>
             <label>Cuota obligatoria<input id="deuda-cuota" type="number" min="0.01" step="0.01" required></label>
             <label>Primera fecha de pago<input id="deuda-fecha" type="date" required></label>
-            <label>Frecuencia<select id="deuda-frecuencia" required><option value="semanal">Semanal</option><option value="quincenal">Quincenal</option><option value="mensual" selected>Mensual</option></select></label>
+            <label>Frecuencia<select id="deuda-frecuencia" required><option value="semanal">Semanal · cada 7 días</option><option value="quincenal">Quincenal · cada 14 días</option><option value="mensual" selected>Mensual</option></select></label>
             <label>Recordar con anticipación<select id="deuda-recordatorio"><option value="0">Solo el día</option><option value="3" selected>3 días antes y el día</option><option value="7">7 días antes y el día</option></select></label>
-            <button type="submit">Guardar deuda</button><p id="mensaje-deuda" role="status"></p>
+            <div class="deuda-form-acciones"><button type="submit" id="guardar-deuda">Guardar deuda</button><button type="button" class="cancelar-edicion" id="cancelar-edicion" hidden>Cancelar</button></div><p id="mensaje-deuda" role="status"></p>
         </form>
-        <section><h2>Mis deudas</h2><div id="lista-deudas" class="lista-deudas"><p>Cargando...</p></div></section>
+        <section class="agenda-seccion">
+            <div class="seccion-cabecera"><div><p class="etiqueta">AGENDA</p><h2>Calendario de pagos</h2></div><div class="calendario-controles"><button type="button" id="mes-anterior" aria-label="Mes anterior"><i class="fa-solid fa-chevron-left"></i></button><strong id="mes-visible"></strong><button type="button" id="mes-siguiente" aria-label="Mes siguiente"><i class="fa-solid fa-chevron-right"></i></button></div></div>
+            <div class="calendario" id="calendario" aria-live="polite"></div>
+            <p class="calendario-detalle" id="calendario-detalle">Selecciona un día marcado para ver sus pagos.</p>
+            <div class="pagos-del-dia" id="pagos-del-dia" aria-live="polite"></div>
+        </section>
+        <section class="mis-deudas"><div class="seccion-cabecera"><div><p class="etiqueta">SEGUIMIENTO</p><h2>Mis compromisos</h2></div><span class="contador" id="contador-deudas"></span></div><div id="lista-deudas" class="lista-deudas"><p>Cargando...</p></div></section>
     </main>
     <script src="../assets/js/auth.js"></script><script src="../assets/js/deudas.js"></script>
 </body>

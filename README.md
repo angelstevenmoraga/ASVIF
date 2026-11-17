@@ -36,7 +36,15 @@ Después de iniciar sesión, las cuentas nuevas deben completar profesión, mone
 
 El módulo de deudas permite registrar cuotas semanales, quincenales o mensuales, mostrar recordatorios antes y el día del vencimiento, y registrar abonos parciales hasta liquidar cada deuda.
 
-La recuperación de contraseña requiere configurar un proveedor de correo mediante SMTP o Resend. Sin esa configuración, la aplicación no envía enlaces y devuelve un error explícito.
+La recuperación de contraseña usa un código de verificación de un solo uso enviado por Resend. Configura `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y, en producción, `APP_URL` como variables de entorno. `RESEND_FROM_EMAIL` debe usar un remitente autorizado por Resend, por ejemplo `ASVIF <onboarding@resend.dev>` para pruebas o un correo de un dominio verificado para producción:
+
+```bash
+export RESEND_API_KEY='re_...'
+export RESEND_FROM_EMAIL='ASVIF <onboarding@resend.dev>'
+export APP_URL='http://localhost:3000'
+```
+
+Sin esas variables, la aplicación no envía enlaces y devuelve un error explícito. No guardes la API key en el repositorio.
 
 Ejecuta:
 

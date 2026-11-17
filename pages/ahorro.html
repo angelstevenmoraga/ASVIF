@@ -19,6 +19,7 @@
         <a href="ingresos-gastos.html"><i class="fa-solid fa-chart-pie"></i>Ingresos y gastos</a>
         <a class="activo" href="ahorro.html"><i class="fa-solid fa-piggy-bank"></i>Plan de ahorro</a>
         <a href="punto-equilibrio.html"><i class="fa-solid fa-scale-balanced"></i>Punto de equilibrio</a>
+        <a class="nav-cobros-pagos" href="deudas.html"><i class="fa-solid fa-calendar-check"></i>Cobros y pagos</a>
         <a href="conversor-moneda.html"><i class="fa-solid fa-money-bill-transfer"></i>Conversor de monedas</a>
         <div class="panel-espaciador"></div>
         <button type="button" class="panel-salir" data-cerrar-sesion><i class="fa-solid fa-right-from-bracket"></i>Cerrar sesión</button>
@@ -39,6 +40,39 @@
             <label for="tiempo">Tiempo (meses): <input type="number" id="tiempo" min="1" max="600" step="1" required></label>
             <button type="submit">Calcular</button>
         </form>
+
+        <section class="fondo-emergencia" aria-labelledby="titulo-fondo">
+            <div class="fondo-hero">
+                <div>
+                    <p class="etiqueta">MI ALCANCÍA</p>
+                    <h2 id="titulo-fondo">Fondo de emergencia</h2>
+                    <p>Guarda poco a poco para sentirte preparado ante cualquier imprevisto.</p>
+                </div>
+                <div class="alcancia-visual" id="alcancia-visual" aria-label="Progreso del fondo de emergencia">
+                    <i class="fa-solid fa-piggy-bank"></i><span class="alcancia-moneda">C$</span>
+                </div>
+            </div>
+            <div class="fondo-resumen">
+                <div><small>AHORRADO</small><strong id="fondo-saldo">C$ 0.00</strong></div>
+                <div><small>META</small><strong id="fondo-meta">C$ 0.00</strong></div>
+                <div><small>AVANCE</small><strong id="fondo-avance">0%</strong></div>
+            </div>
+            <div class="fondo-progreso"><i id="fondo-progreso-barra"></i></div>
+            <form class="fondo-formulario" id="formularioFondo">
+                <label for="fondoMonto">Monto<input id="fondoMonto" type="number" min="0.01" step="0.01" placeholder="500.00" required></label>
+                <label for="fondoTipo">Movimiento<select id="fondoTipo"><option value="ingreso">Ingresar al fondo</option><option value="retiro">Retirar del fondo</option></select></label>
+                <label for="fondoObjetivo">Meta del fondo<input id="fondoObjetivo" type="number" min="0" step="0.01" placeholder="10000.00"></label>
+                <button type="submit"><i class="fa-solid fa-plus"></i> Registrar movimiento</button>
+            </form>
+            <p class="fondo-mensaje" id="fondo-mensaje" role="status"></p>
+            <aside class="alarma-fondo" id="alarma-fondo" role="status" aria-live="polite" hidden><span><i class="fa-solid fa-sparkles"></i></span><div><strong id="alarma-fondo-titulo"></strong><p id="alarma-fondo-texto"></p></div><button type="button" id="cerrar-alarma-fondo" aria-label="Cerrar aviso"><i class="fa-solid fa-xmark"></i></button></aside>
+        </section>
+
+        <section class="calendario-fondo" aria-labelledby="titulo-calendario-fondo">
+            <div class="metas-cabecera"><div><p class="etiqueta">HISTORIAL</p><h3 id="titulo-calendario-fondo">Movimientos de mi fondo</h3></div><div class="calendario-controles-fondo"><button type="button" id="fondo-mes-anterior" aria-label="Mes anterior"><i class="fa-solid fa-chevron-left"></i></button><strong id="fondo-mes-visible"></strong><button type="button" id="fondo-mes-siguiente" aria-label="Mes siguiente"><i class="fa-solid fa-chevron-right"></i></button></div></div>
+            <div class="calendario-ahorro" id="calendario-fondo"></div>
+            <div class="movimientos-dia" id="movimientos-dia">Selecciona un día para consultar tus ingresos y retiros.</div>
+        </section>
 
         <section class="metas-ahorro" aria-labelledby="titulo-metas">
             <div class="metas-cabecera"><div><p class="etiqueta">OBJETIVOS</p><h3 id="titulo-metas">Mis metas de ahorro</h3></div><span class="metas-estado" id="estadoMeta"></span></div>

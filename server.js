@@ -1,12 +1,16 @@
+require("dotenv").config();
+
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { promisify } = require("node:util");
+const { Resend } = require("resend");
 const database = require("./db");
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = __dirname;
+const APP_URL = process.env.APP_URL || `http://localhost:${PORT}`;
 const scrypt = promisify(crypto.scrypt);
 const sessions = new Map();
 const SUPPORTED_CURRENCIES = new Set(["USD", "MXN", "GTQ", "HNL", "NIO", "CRC", "PAB", "COP", "VES", "PEN", "BOB", "PYG", "ARS", "CLP", "BRL", "UYU", "BZD", "CUP"]);
@@ -50,6 +54,30 @@ function readJson(request) {
 
 function hashToken(token) {
     return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+async function sendRecoveryEmail(user, code) {
+    const apiKey = process.env.RESEND_API_KEY;
+    const from = process.env.RESEND_FROM_EMAIL;
+    if (!apiKey || !from) {
+        throw new Error("RESEND_API_KEY y RESEND_FROM_EMAIL son obligatorias.");
+    }
+
+    const resend = new Resend(apiKey);
+    const { error } = await resend.emails.send({
+            from,
+            to: [user.correo],
+            subject: "Código para recuperar tu cuenta de ASVIF",
+            html: `
+                <p>Hola, ${user.nombre}.</p>
+                <p>Recibimos una solicitud para cambiar la contraseña de tu cuenta.</p>
+                <p>Tu código de verificación es:</p>
+                <p style="font-size: 28px; font-weight: bold; letter-spacing: 8px;">${code}</p>
+                <p>El código vence en 15 minutos y solo puede usarse una vez. Si no solicitaste este cambio, puedes ignorar este mensaje.</p>
+            `
+    });
+
+    if (error) throw new Error(`Resend rechazó el correo: ${error.message}`);
 }
 
 async function hashPassword(password) {
@@ -193,36 +221,54 @@ async function handleApi(request, response, pathname) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) {
             return sendJson(response, 400, { error: "Escribe un correo electrónico válido." });
         }
-        const user = await database.get("SELECT id FROM usuarios WHERE LOWER(correo) = ?", [correo]);
+        if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+            return sendJson(response, 503, { error: "La recuperación no está configurada en el servidor." });
+        }
+        const user = await database.get("SELECT id, nombre, correo FROM usuarios WHERE LOWER(correo) = ?", [correo]);
         if (user) {
-            const rawToken = crypto.randomBytes(32).toString("hex");
+            const code = crypto.randomInt(100000, 1000000).toString();
             await database.run("DELETE FROM tokens_recuperacion WHERE usuario_id = ?", [user.id]);
             await database.run(
                 "INSERT INTO tokens_recuperacion (token_hash, usuario_id, expira_en) VALUES (?, ?, ?)",
-                [hashToken(rawToken), user.id, new Date(Date.now() + 15 * 60 * 1000).toISOString()]
+                [hashToken(code), user.id, new Date(Date.now() + 15 * 60 * 1000).toISOString()]
             );
-        }
-        if (!process.env.SMTP_HOST && !process.env.RESEND_API_KEY) {
-            return sendJson(response, 503, { error: "La recuperación está preparada, pero el envío de correo aún no está configurado." });
+            try {
+                await sendRecoveryEmail(user, code);
+            } catch (error) {
+                await database.run("DELETE FROM tokens_recuperacion WHERE usuario_id = ?", [user.id]);
+                console.error("No se pudo enviar el correo de recuperación:", error);
+                return sendJson(response, 503, { error: "No se pudo enviar el correo de recuperación. Inténtalo nuevamente." });
+            }
         }
         return sendJson(response, 200, { mensaje: "Si el correo está registrado, recibirás instrucciones." });
     }
 
     if (request.method === "POST" && pathname === "/api/auth/recovery/reset") {
         const body = await readJson(request);
-        const token = String(body.token || "");
+        const correo = String(body.correo || "").trim().toLowerCase();
+        const code = String(body.codigo || "").trim();
         const password = String(body.password || "");
-        if (!/^[a-f0-9]{64}$/.test(token) || password.length < 8 || password.length > 72 ||
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo) || !/^\d{6}$/.test(code) ||
+            password.length < 8 || password.length > 72 ||
             !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-            return sendJson(response, 400, { error: "El token o la contraseña no son válidos." });
+            return sendJson(response, 400, { error: "El correo, el código o la contraseña no son válidos." });
         }
         const recovery = await database.get(
-            "SELECT usuario_id FROM tokens_recuperacion WHERE token_hash = ? AND expira_en > NOW() AND intentos < 5",
-            [hashToken(token)]
+            `SELECT tokens_recuperacion.token_hash, tokens_recuperacion.usuario_id
+             FROM tokens_recuperacion
+             JOIN usuarios ON usuarios.id = tokens_recuperacion.usuario_id
+             WHERE LOWER(usuarios.correo) = ? AND tokens_recuperacion.expira_en > NOW()
+             AND tokens_recuperacion.intentos < 5`,
+            [correo]
         );
-        if (!recovery) return sendJson(response, 400, { error: "El enlace no es válido o ya expiró." });
+        if (!recovery) return sendJson(response, 400, { error: "El código no es válido o ya expiró." });
+        if (recovery.token_hash !== hashToken(code)) {
+            await database.run("UPDATE tokens_recuperacion SET intentos = intentos + 1 WHERE token_hash = ?", [recovery.token_hash]);
+            return sendJson(response, 400, { error: "El código no es válido o ya expiró." });
+        }
         await database.run("UPDATE usuarios SET password_hash = ? WHERE id = ?", [await hashPassword(password), recovery.usuario_id]);
-        await database.run("DELETE FROM tokens_recuperacion WHERE token_hash = ?", [hashToken(token)]);
+        await database.run("DELETE FROM tokens_recuperacion WHERE token_hash = ?", [recovery.token_hash]);
+        await database.run("DELETE FROM sesiones WHERE usuario_id = ?", [recovery.usuario_id]);
         return sendJson(response, 200, { mensaje: "Contraseña actualizada." });
     }
 
@@ -302,12 +348,87 @@ async function handleApi(request, response, pathname) {
             return sendJson(response, 400, { error: "El movimiento no es válido." });
         }
         const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(body.fecha || "")) ? body.fecha : new Date().toISOString().slice(0, 10);
+        const descripcion = String(body.descripcion || body.categoria || "").trim().slice(0, 160);
+        const categoriaId = Number.isInteger(Number(body.categoriaId)) ? Number(body.categoriaId) : null;
+        if (categoriaId && !await database.get("SELECT id FROM categorias_gasto WHERE id = ? AND usuario_id = ? AND activa = TRUE", [categoriaId, user.id])) {
+            return sendJson(response, 400, { error: "La categoría no pertenece a tu cuenta." });
+        }
         const result = await database.run(`
-            INSERT INTO movimientos (usuario_id, tipo, categoria, monto, fecha)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO movimientos (usuario_id, tipo, categoria, monto, fecha, descripcion, metodo_pago, notas, comprobante_nombre, categoria_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING id
-        `, [user.id, body.tipo, String(body.categoria).trim(), monto, fecha]);
+        `, [user.id, body.tipo, String(body.categoria).trim(), monto, fecha, descripcion, String(body.metodoPago || "").trim().slice(0, 40) || null, String(body.notas || "").trim().slice(0, 500) || null, String(body.comprobanteNombre || "").trim().slice(0, 180) || null, categoriaId]);
         return sendJson(response, 201, { id: result.recordset[0].id });
+    }
+
+    if (request.method === "GET" && pathname === "/api/categorias-gasto") {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const cantidad = await database.get("SELECT COUNT(*) AS cantidad FROM categorias_gasto WHERE usuario_id = ?", [user.id]);
+        if (Number(cantidad.cantidad) === 0) {
+            const iniciales = [["Alimentación", "#e9b949", "fa-utensils"], ["Servicios", "#4b8fa8", "fa-bolt"], ["Transporte", "#8b70b5", "fa-car"], ["Alquiler", "#d78368", "fa-house"], ["Salud", "#5a9b78", "fa-heart-pulse"], ["Entretenimiento", "#c66b9a", "fa-film"]];
+            for (const [nombre, color, icono] of iniciales) await database.run("INSERT INTO categorias_gasto (usuario_id, nombre, color, icono) VALUES (?, ?, ?, ?)", [user.id, nombre, color, icono]);
+        }
+        return sendJson(response, 200, { categorias: await database.all("SELECT id, nombre, color, icono, descripcion, activa FROM categorias_gasto WHERE usuario_id = ? ORDER BY activa DESC, nombre", [user.id]) });
+    }
+
+    if (request.method === "POST" && pathname === "/api/categorias-gasto") {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const body = await readJson(request);
+        const nombre = String(body.nombre || "").trim();
+        const color = /^#[0-9a-f]{6}$/i.test(String(body.color || "")) ? body.color : "#2f7568";
+        if (!nombre || nombre.length > 80) return sendJson(response, 400, { error: "El nombre de la categoría no es válido." });
+        const result = await database.run("INSERT INTO categorias_gasto (usuario_id, nombre, color, icono, descripcion) VALUES (?, ?, ?, ?, ?) RETURNING id", [user.id, nombre, color, String(body.icono || "").trim().slice(0, 50) || null, String(body.descripcion || "").trim().slice(0, 180) || null]);
+        return sendJson(response, 201, { id: result.recordset[0].id });
+    }
+
+    const categoriaMatch = pathname.match(/^\/api\/categorias-gasto\/(\d+)$/);
+    if (request.method === "PUT" && categoriaMatch) {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const body = await readJson(request);
+        const nombre = String(body.nombre || "").trim();
+        const color = /^#[0-9a-f]{6}$/i.test(String(body.color || "")) ? body.color : "#2f7568";
+        if (!nombre || nombre.length > 80) return sendJson(response, 400, { error: "La categoría no es válida." });
+        await database.run("UPDATE categorias_gasto SET nombre = ?, color = ?, icono = ?, descripcion = ? WHERE id = ? AND usuario_id = ?", [nombre, color, String(body.icono || "").trim().slice(0, 50) || null, String(body.descripcion || "").trim().slice(0, 180) || null, Number(categoriaMatch[1]), user.id]);
+        return sendJson(response, 200, { correcto: true });
+    }
+    if (request.method === "DELETE" && categoriaMatch) {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        await database.run("UPDATE categorias_gasto SET activa = FALSE WHERE id = ? AND usuario_id = ?", [Number(categoriaMatch[1]), user.id]);
+        return sendJson(response, 200, { correcto: true });
+    }
+
+    if (request.method === "GET" && pathname === "/api/servicios-recurrentes") {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const servicios = await database.all("SELECT id, nombre, categoria_id, monto, frecuencia, fecha_vencimiento, ultima_confirmacion, activo FROM servicios_recurrentes WHERE usuario_id = ? ORDER BY activo DESC, fecha_vencimiento", [user.id]);
+        return sendJson(response, 200, { servicios });
+    }
+    if (request.method === "POST" && pathname === "/api/servicios-recurrentes") {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const body = await readJson(request);
+        const nombre = String(body.nombre || "").trim();
+        const monto = Number(body.monto);
+        const frecuencia = String(body.frecuencia || "");
+        const fecha = String(body.fechaVencimiento || "");
+        if (!nombre || !Number.isFinite(monto) || monto <= 0 || !["semanal", "quincenal", "mensual"].includes(frecuencia) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return sendJson(response, 400, { error: "Los datos del servicio no son válidos." });
+        const result = await database.run("INSERT INTO servicios_recurrentes (usuario_id, nombre, categoria_id, monto, frecuencia, fecha_vencimiento) VALUES (?, ?, ?, ?, ?, ?) RETURNING id", [user.id, nombre, Number(body.categoriaId) || null, monto, frecuencia, fecha]);
+        return sendJson(response, 201, { id: result.recordset[0].id });
+    }
+    const servicioMatch = pathname.match(/^\/api\/servicios-recurrentes\/(\d+)\/confirmar$/);
+    if (request.method === "POST" && servicioMatch) {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const servicio = await database.get("SELECT s.*, c.nombre AS categoria FROM servicios_recurrentes s LEFT JOIN categorias_gasto c ON c.id = s.categoria_id WHERE s.id = ? AND s.usuario_id = ? AND s.activo = TRUE", [Number(servicioMatch[1]), user.id]);
+        if (!servicio) return sendJson(response, 404, { error: "El servicio no existe." });
+        const fecha = new Date().toISOString().slice(0, 10);
+        await database.run("INSERT INTO movimientos (usuario_id, tipo, categoria, categoria_id, monto, fecha, descripcion) VALUES (?, 'gasto', ?, ?, ?, ?, ?)", [user.id, servicio.categoria || "Servicios", servicio.categoria_id, servicio.monto, fecha, servicio.nombre]);
+        await database.run("UPDATE servicios_recurrentes SET ultima_confirmacion = ? WHERE id = ? AND usuario_id = ?", [fecha, servicio.id, user.id]);
+        return sendJson(response, 200, { correcto: true });
     }
 
     if (request.method === "PUT" && pathname === "/api/movimientos/snapshot") {
@@ -321,7 +442,10 @@ async function handleApi(request, response, pathname) {
         const categoriasGastos = ["Alquiler", "Alimento", "Servicios", "Vehículo", "Mantenimiento", "Gasolina", "Ocio"];
         try {
             await database.run("DELETE FROM movimientos WHERE usuario_id = ? AND fecha = ?", [user.id, fecha]);
+            // El salario recurrente del perfil ya se suma en /api/dashboard/summary.
+            // Solo se persisten aquí ingresos adicionales para evitar duplicarlo.
             for (const [index, monto] of ingresos.entries()) {
+                if (index === 0) continue;
                 if (Number(monto) > 0) await database.run("INSERT INTO movimientos (usuario_id, tipo, categoria, monto, fecha) VALUES (?, ?, ?, ?, ?)", [user.id, "ingreso", categoriasIngresos[index] || "Otros", Number(monto), fecha]);
             }
             for (const [index, monto] of gastos.entries()) {
@@ -352,8 +476,28 @@ async function handleApi(request, response, pathname) {
     if (request.method === "GET" && pathname === "/api/movimientos") {
         const user = await requireUser(request, response);
         if (!user) return;
-        const movimientos = await database.all("SELECT id, tipo, categoria, monto, fecha FROM movimientos WHERE usuario_id = ? ORDER BY fecha DESC, id DESC", [user.id]);
+        const movimientos = await database.all("SELECT id, tipo, categoria, categoria_id, monto, fecha, descripcion, metodo_pago, notas, comprobante_nombre FROM movimientos WHERE usuario_id = ? ORDER BY fecha DESC, id DESC", [user.id]);
         return sendJson(response, 200, { movimientos });
+    }
+
+    const movimientoMatch = pathname.match(/^\/api\/movimientos\/(\d+)$/);
+    if (request.method === "PUT" && movimientoMatch) {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const body = await readJson(request);
+        const monto = Number(body.monto);
+        if (body.tipo !== "gasto" || !String(body.categoria || "").trim() || !Number.isFinite(monto) || monto <= 0) return sendJson(response, 400, { error: "El gasto no es válido." });
+        const categoriaId = Number(body.categoriaId) || null;
+        if (categoriaId && !await database.get("SELECT id FROM categorias_gasto WHERE id = ? AND usuario_id = ? AND activa = TRUE", [categoriaId, user.id])) return sendJson(response, 400, { error: "La categoría no pertenece a tu cuenta." });
+        const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(body.fecha || "")) ? body.fecha : new Date().toISOString().slice(0, 10);
+        await database.run("UPDATE movimientos SET categoria = ?, categoria_id = ?, monto = ?, fecha = ?, descripcion = ?, metodo_pago = ?, notas = ?, comprobante_nombre = ? WHERE id = ? AND usuario_id = ? AND tipo = 'gasto'", [String(body.categoria).trim(), categoriaId, monto, fecha, String(body.descripcion || "").trim().slice(0, 160), String(body.metodoPago || "").trim().slice(0, 40) || null, String(body.notas || "").trim().slice(0, 500) || null, String(body.comprobanteNombre || "").trim().slice(0, 180) || null, Number(movimientoMatch[1]), user.id]);
+        return sendJson(response, 200, { correcto: true });
+    }
+    if (request.method === "DELETE" && movimientoMatch) {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        await database.run("DELETE FROM movimientos WHERE id = ? AND usuario_id = ? AND tipo = 'gasto'", [Number(movimientoMatch[1]), user.id]);
+        return sendJson(response, 200, { correcto: true });
     }
 
     if (request.method === "GET" && pathname === "/api/metas") {
@@ -369,7 +513,7 @@ async function handleApi(request, response, pathname) {
         const deudas = await database.all(`
             SELECT id, nombre, saldo_inicial, saldo_pendiente, cuota, fecha_inicio,
                    frecuencia, dias_recordatorio, activa
-            FROM deudas WHERE usuario_id = ? ORDER BY activa DESC, fecha_inicio
+            FROM deudas WHERE usuario_id = ? AND activa = TRUE ORDER BY fecha_inicio
         `, [user.id]);
         return sendJson(response, 200, { deudas });
     }
@@ -396,6 +540,39 @@ async function handleApi(request, response, pathname) {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
         `, [user.id, nombre, saldo, saldo, cuota, fecha, frecuencia, diasRecordatorio]);
         return sendJson(response, 201, { id: result.recordset[0].id });
+    }
+
+    const deudaMatch = pathname.match(/^\/api\/deudas\/(\d+)$/);
+    if (request.method === "PUT" && deudaMatch) {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const deudaId = Number(deudaMatch[1]);
+        const body = await readJson(request);
+        const nombre = String(body.nombre || "").trim();
+        const cuota = Number(body.cuota);
+        const frecuencia = String(body.frecuencia || "");
+        const fecha = String(body.fechaInicio || "");
+        const diasRecordatorio = Number(body.diasRecordatorio ?? 3);
+        const deuda = await database.get("SELECT saldo_pendiente FROM deudas WHERE id = ? AND usuario_id = ? AND activa = TRUE", [deudaId, user.id]);
+        if (!deuda || !nombre || nombre.length > 120 || !Number.isFinite(cuota) || cuota <= 0 ||
+            cuota > Number(deuda.saldo_pendiente) || !["semanal", "quincenal", "mensual"].includes(frecuencia) ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !Number.isInteger(diasRecordatorio) ||
+            diasRecordatorio < 0 || diasRecordatorio > 30) {
+            return sendJson(response, 400, { error: "Los datos del compromiso no son válidos." });
+        }
+        await database.run(`
+            UPDATE deudas SET nombre = ?, cuota = ?, fecha_inicio = ?, frecuencia = ?, dias_recordatorio = ?
+            WHERE id = ? AND usuario_id = ? AND activa = TRUE
+        `, [nombre, cuota, fecha, frecuencia, diasRecordatorio, deudaId, user.id]);
+        return sendJson(response, 200, { correcto: true });
+    }
+
+    if (request.method === "DELETE" && deudaMatch) {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const result = await database.run("DELETE FROM deudas WHERE id = ? AND usuario_id = ? RETURNING id", [Number(deudaMatch[1]), user.id]);
+        if (!result.recordset.length) return sendJson(response, 404, { error: "El compromiso no existe o ya fue eliminado." });
+        return sendJson(response, 200, { correcto: true });
     }
 
     const abonoMatch = pathname.match(/^\/api\/deudas\/(\d+)\/abonos$/);

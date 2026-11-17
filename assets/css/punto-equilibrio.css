@@ -28,6 +28,15 @@ input:focus { outline: 0; }
 .formula { color: var(--texto-suave); }
 .cantidad { color: var(--verde); font-size: clamp(2rem, 8vw, 3.4rem); font-weight: 800; margin: 10px 0; }
 #mensajeResultado { color: var(--texto-suave); line-height: 1.55; max-width: 520px; margin: auto; }
+.consejos-financieros { margin-top: 24px; padding: 28px; border: 1px solid var(--borde); border-radius: 22px; background: var(--blanco); box-shadow: 0 12px 30px rgba(22,63,59,.08); }
+.consejos-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.consejos-cabecera h3 { margin: 5px 0 0; color: var(--verde-profundo); font-size: 1.35rem; }
+.consejos-cabecera .etiqueta { margin: 0; color: var(--verde); }
+.consejos-tiempo { color: var(--texto-suave); font-size: .8rem; }
+.consejo-destacado { display: flex; gap: 14px; align-items: flex-start; margin-top: 22px; padding: 18px; border-radius: 16px; background: linear-gradient(135deg, var(--verde-claro), #f4f8e9); }
+.consejo-icono { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 13px; background: var(--verde); color: var(--blanco); }
+.consejo-destacado strong { color: var(--verde-profundo); }.consejo-destacado p { margin: 6px 0 0; color: var(--texto-suave); line-height: 1.5; font-size: .9rem; }
+.consejos-lista { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }.consejos-lista article { display: flex; gap: 10px; padding: 14px; border: 1px solid var(--borde); border-radius: 14px; }.consejos-lista article > i { color: var(--verde); margin-top: 3px; }.consejos-lista strong,.consejos-lista small { display: block; }.consejos-lista strong { font-size: .85rem; }.consejos-lista small { margin-top: 5px; color: var(--texto-suave); line-height: 1.4; font-size: .76rem; }
 @media (max-width: 900px) {
     main { padding-inline: clamp(16px, 4vw, 32px); }
     .contenido { grid-template-columns: minmax(0, 1fr) minmax(260px, .85fr); }
@@ -38,4 +47,5 @@ input:focus { outline: 0; }
     .introduccion, .tarjeta-calculadora, .resultado, .ayuda { padding: 24px; }
     .introduccion { align-items: flex-start; }
     .ilustracion { display: none; }
+    .consejos-cabecera { flex-direction: column; }.consejos-lista { grid-template-columns: 1fr; }.consejos-financieros { padding: 24px; }
 }
