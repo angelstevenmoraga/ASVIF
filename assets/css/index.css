@@ -788,11 +788,14 @@ footer {
 .splash-herramienta-azul > span { color: #397087; background: #e0edf2; }
 .splash-herramienta h3 { margin: 1px 0 6px; color: var(--verde-profundo); font-size: .95rem; }
 .splash-herramienta p { margin: 0; color: var(--texto-suave); font-size: .8rem; line-height: 1.5; }
+.splash-manual { display: flex; align-items: center; gap: 18px; margin-top: 30px; padding: 22px 24px; border: 1px solid rgba(31,118,106,.16); border-radius: 20px; background: linear-gradient(110deg, #e8f4ef, #fffdf5); box-shadow: 0 12px 28px rgba(22,63,59,.08); }
+.splash-manual-icono { display: grid; place-items: center; flex: 0 0 50px; width: 50px; height: 50px; border-radius: 15px; background: var(--verde); color: var(--blanco); font-size: 1.2rem; }
+.splash-manual-contenido { flex: 1; }.splash-manual-contenido .splash-kicker { color: var(--verde); font-size: .68rem; }.splash-manual h2 { margin: 5px 0 4px; color: var(--verde-profundo); font-size: 1.15rem; }.splash-manual p { margin: 0; color: var(--texto-suave); font-size: .82rem; }.splash-manual-boton { white-space: nowrap; padding: 11px 16px; font-size: .8rem; }
 .splash-footer { display: flex; justify-content: space-between; gap: 20px; padding: 22px clamp(22px, 6vw, 88px); background: var(--verde-profundo); color: #c7d9d1; font-size: .75rem; }
 @keyframes splash-entrada { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 1050px) { .splash-herramientas-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 800px) { .splash-hero { grid-template-columns: 1fr; min-height: auto; gap: 20px; } .splash-copy h1 { font-size: clamp(2.8rem, 12vw, 4.5rem); } .splash-visual { min-height: 350px; max-width: 470px; width: 100%; margin: 0 auto; } .splash-herramientas-grid { grid-template-columns: 1fr; } }
-@media (max-width: 520px) { .splash-header { padding: 16px 18px; } .splash-header .marca img { width: 132px; height: 40px; } .splash-acceso { font-size: .76rem; } .splash-contenido { padding: 34px 18px 48px; } .splash-visual { min-height: 290px; transform: scale(.86); transform-origin: top center; margin-bottom: -40px; } .visual-dato-arriba { right: -2%; } .visual-dato-abajo { left: -2%; } .splash-seccion-cabecera { display: block; } .splash-footer { display: grid; padding: 20px 18px; } }
+@media (max-width: 520px) { .splash-header { padding: 16px 18px; } .splash-header .marca img { width: 132px; height: 40px; } .splash-acceso { font-size: .76rem; } .splash-contenido { padding: 34px 18px 48px; } .splash-visual { min-height: 290px; transform: scale(.86); transform-origin: top center; margin-bottom: -40px; } .visual-dato-arriba { right: -2%; } .visual-dato-abajo { left: -2%; } .splash-seccion-cabecera { display: block; } .splash-manual { align-items: flex-start; flex-wrap: wrap; padding: 18px; }.splash-manual-boton { width: 100%; text-align: center; }.splash-footer { display: grid; padding: 20px 18px; } }
 
 @media (min-width: 901px) {
     body.pagina-protegida header {

@@ -111,6 +111,25 @@ function renderizarFondo() {
     document.getElementById("fondo-progreso-barra").style.width = `${avance}%`;
     document.getElementById("fondoObjetivo").value = fondo.objetivo || "";
     renderizarCalendarioFondo();
+    renderizarTablaFondo();
+}
+
+function renderizarTablaFondo() {
+    const tabla = document.getElementById("tablaMovimientosFondo");
+    const movimientos = [...fondo.movimientos].sort((a, b) => b.fecha.localeCompare(a.fecha));
+    let saldo = 0;
+    const saldos = new Map();
+    [...fondo.movimientos].sort((a, b) => a.fecha.localeCompare(b.fecha)).forEach((movimiento) => {
+        saldo += movimiento.tipo === "ingreso" ? Number(movimiento.monto) : -Number(movimiento.monto);
+        saldos.set(movimiento, saldo);
+    });
+    document.getElementById("totalMovimientosFondo").textContent = `${movimientos.length} movimiento${movimientos.length === 1 ? "" : "s"}`;
+    tabla.innerHTML = movimientos.length ? "" : '<tr><td colspan="4">Aún no hay movimientos.</td></tr>';
+    movimientos.forEach((movimiento) => {
+        const fila = document.createElement("tr");
+        fila.innerHTML = `<td>${movimiento.fecha}</td><td><span class="tipo-movimiento ${movimiento.tipo}"><i class="fa-solid ${movimiento.tipo === "ingreso" ? "fa-arrow-trend-up" : "fa-arrow-trend-down"}"></i>${movimiento.tipo === "ingreso" ? "Ingreso" : "Retiro"}</span></td><td class="${movimiento.tipo}">${movimiento.tipo === "ingreso" ? "+" : "-"} C$ ${Number(movimiento.monto).toLocaleString("es-NI", { minimumFractionDigits: 2 })}</td><td>C$ ${Number(saldos.get(movimiento)).toLocaleString("es-NI", { minimumFractionDigits: 2 })}</td>`;
+        tabla.append(fila);
+    });
 }
 
 function renderizarDetalleFondo(fecha, movimientos) {
@@ -187,8 +206,7 @@ function registrarMovimientoFondo(evento) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("formularioAhorro").addEventListener("submit", generarTabla);
-    document.getElementById("formularioMeta").addEventListener("submit", guardarMeta);
+    document.getElementById("formularioMeta")?.addEventListener("submit", guardarMeta);
     cargarFondo();
     renderizarFondo();
     document.getElementById("formularioFondo").addEventListener("submit", registrarMovimientoFondo);
@@ -201,7 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     cargarMetas();
     const datos = obtenerDatosUsuario("ahorro", null);
-    if (datos) {
+    if (datos && document.getElementById("formularioAhorro")) {
         document.getElementById("ahorro").value = datos.ahorroMensual;
         document.getElementById("interes").value = datos.interesMensual * 100;
         document.getElementById("tiempo").value = datos.meses;

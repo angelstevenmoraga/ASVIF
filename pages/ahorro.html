@@ -28,19 +28,12 @@
     <main class="pagina-modulo main-content">
         <section class="encabezado-modulo bloque-revelar">
             <div>
-                <span class="etiqueta">PROYECCIÓN</span>
-                <h2>Plan de ahorro</h2>
-                <p>Visualiza cómo puede crecer tu ahorro con aportes constantes e interés mensual.</p>
+                <span class="etiqueta">AHORRO PERSONAL</span>
+                <h2>Mi fondo de emergencia</h2>
+                <p>Registra cada ingreso y retiro para conocer cómo crece tu respaldo financiero.</p>
             </div>
             <span class="icono-modulo"><i class="fa-solid fa-seedling"></i></span>
         </section>
-        <form class="formulario" id="formularioAhorro">
-            <label for="ahorro">Ahorro mensual: <input type="number" id="ahorro" min="0" step="0.01" required></label>
-            <label for="interes">Interés mensual: <input type="number" id="interes" min="0" step="0.01" required> <span>%</span></label>
-            <label for="tiempo">Tiempo (meses): <input type="number" id="tiempo" min="1" max="600" step="1" required></label>
-            <button type="submit">Calcular</button>
-        </form>
-
         <section class="fondo-emergencia" aria-labelledby="titulo-fondo">
             <div class="fondo-hero">
                 <div>
@@ -74,6 +67,11 @@
             <div class="movimientos-dia" id="movimientos-dia">Selecciona un día para consultar tus ingresos y retiros.</div>
         </section>
 
+        <section class="tabla-movimientos-fondo" aria-labelledby="titulo-tabla-fondo">
+            <div class="metas-cabecera"><div><p class="etiqueta">REGISTRO COMPLETO</p><h3 id="titulo-tabla-fondo">Ingresos y retiros del fondo</h3></div><span class="metas-estado" id="totalMovimientosFondo"></span></div>
+            <div class="tabla-fondo-scroll"><table><thead><tr><th>Fecha</th><th>Movimiento</th><th>Monto</th><th>Saldo después</th></tr></thead><tbody id="tablaMovimientosFondo"><tr><td colspan="4">Aún no hay movimientos.</td></tr></tbody></table></div>
+        </section>
+
         <section class="metas-ahorro" aria-labelledby="titulo-metas">
             <div class="metas-cabecera"><div><p class="etiqueta">OBJETIVOS</p><h3 id="titulo-metas">Mis metas de ahorro</h3></div><span class="metas-estado" id="estadoMeta"></span></div>
             <form class="formulario-meta" id="formularioMeta">
@@ -85,20 +83,6 @@
             <div class="lista-metas" id="listaMetas"><p>Aún no tienes metas creadas.</p></div>
         </section>
 
-        <section class="tabla-contenedor bloque-revelar">
-            <table id="tablaAhorro">
-                <thead>
-                    <tr>
-                        <th>N°</th>
-                        <th>Compuesto</th>
-                        <th>Interés</th>
-                        <th>Mensualidad</th>
-                        <th>Total</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
-        </section>
     </main>
 
     <script src="../assets/js/auth.js"></script>

@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const formularioTarjeta = document.getElementById("formularioTarjeta");
     const listaTarjetas = document.getElementById("listaTarjetas");
     const mensajeTarjeta = document.getElementById("mensajeTarjeta");
+    const formularioEliminarCuenta = document.getElementById("formularioEliminarCuenta");
     let graficas = [];
     try {
         const datos = await solicitarApi("/api/auth/me");
@@ -22,6 +23,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             ? `$${Number(usuario.salario_usd).toFixed(2)} USD`
             : "No registrado";
         ingresoRecurrente.checked = usuario.ingreso_recurrente !== false;
+        document.getElementById("perfilFrecuenciaPago").value = usuario.frecuencia_pago || "mensual";
+        document.getElementById("perfilDiaPago").value = usuario.dia_pago_nomina || 1;
     } catch (error) {
         mensaje.textContent = "No se pudo cargar el perfil.";
     }
@@ -35,6 +38,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                     nombre: document.getElementById("perfilNombre").value,
                     telefono: document.getElementById("perfilTelefono").value,
                     ingresoRecurrente: ingresoRecurrente.checked
+                    , frecuenciaPago: document.getElementById("perfilFrecuenciaPago").value
+                    , diaPagoNomina: document.getElementById("perfilDiaPago").value
                 })
             });
             mensaje.textContent = "Cambios guardados correctamente.";
@@ -140,6 +145,25 @@ document.addEventListener("DOMContentLoaded", async () => {
             await cargarControlFinanciero();
         } catch (error) {
             mensajeTarjeta.textContent = error.message;
+        }
+    });
+
+    formularioEliminarCuenta.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        if (!window.confirm("Esta acción es permanente y no se puede deshacer. ¿Deseas eliminar tu cuenta?")) return;
+        const mensaje = document.getElementById("mensajeEliminarCuenta");
+        try {
+            await solicitarApi("/api/auth/account", {
+                method: "DELETE",
+                body: JSON.stringify({
+                    password: document.getElementById("eliminarPassword").value,
+                    confirmacion: document.getElementById("eliminarConfirmacion").value.trim()
+                })
+            });
+            sessionStorage.removeItem("asvifSesion");
+            window.location.href = "login.html";
+        } catch (error) {
+            mensaje.textContent = error.message;
         }
     });
 

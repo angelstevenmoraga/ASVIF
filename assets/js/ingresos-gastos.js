@@ -179,6 +179,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
         const perfil = await solicitarApi("/api/auth/me");
         window.perfilASVIF = perfil.usuario;
+        await solicitarApi("/api/finanzas/reiniciar-periodo", { method: "POST" });
         const moneda = /^[A-Z]{3}$/.test(perfil.usuario.moneda_local || "") ? perfil.usuario.moneda_local : "NIO";
         dinero = new Intl.NumberFormat("es-NI", { style: "currency", currency: moneda, minimumFractionDigits: 2 });
         const bienvenida = document.querySelector(".encabezado-modulo p:last-child");

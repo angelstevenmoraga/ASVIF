@@ -113,7 +113,7 @@ async function getCurrentUser(request) {
     const session = await database.get(`
         SELECT usuarios.id, usuarios.nombre, usuarios.usuario, usuarios.correo, usuarios.telefono, usuarios.nacionalidad,
                usuarios.profesion, usuarios.salario_local, usuarios.moneda_local, usuarios.salario_usd,
-               usuarios.ingreso_recurrente
+               usuarios.ingreso_recurrente, usuarios.frecuencia_pago, usuarios.dia_pago_nomina
         FROM sesiones JOIN usuarios ON usuarios.id = sesiones.usuario_id
         WHERE sesiones.token_hash = ? AND sesiones.expira_en > NOW()
     `, [hashToken(token)]);
@@ -290,6 +290,19 @@ async function handleApi(request, response, pathname) {
         });
     }
 
+    if (request.method === "DELETE" && pathname === "/api/auth/account") {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const body = await readJson(request);
+        const cuenta = await database.get("SELECT password_hash FROM usuarios WHERE id = ?", [user.id]);
+        if (!cuenta || !(await verifyPassword(String(body.password || ""), cuenta.password_hash)) || body.confirmacion !== "ELIMINAR") {
+            return sendJson(response, 400, { error: "Confirma la eliminación y escribe ELIMINAR correctamente." });
+        }
+        await database.run("DELETE FROM usuarios WHERE id = ?", [user.id]);
+        response.setHeader("Set-Cookie", "asvif_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
+        return sendJson(response, 200, { correcto: true });
+    }
+
     if (request.method === "PUT" && pathname === "/api/auth/profile") {
         const user = await requireUser(request, response);
         if (!user) return;
@@ -297,11 +310,30 @@ async function handleApi(request, response, pathname) {
         const nombre = String(body.nombre || "").trim();
         const telefono = String(body.telefono || "").trim();
         const ingresoRecurrente = body.ingresoRecurrente !== false;
-        if (nombre.length < 2 || telefono.length < 7) {
+        const frecuenciaPago = String(body.frecuenciaPago || "mensual");
+        const diaPagoNomina = Number(body.diaPagoNomina);
+        if (nombre.length < 2 || telefono.length < 7 || !["quincenal", "mensual"].includes(frecuenciaPago) || !Number.isInteger(diaPagoNomina) || diaPagoNomina < 1 || diaPagoNomina > 31) {
             return sendJson(response, 400, { error: "Completa los datos del perfil." });
         }
-        await database.run("UPDATE usuarios SET nombre = ?, telefono = ?, ingreso_recurrente = ? WHERE id = ?", [nombre, telefono, ingresoRecurrente, user.id]);
+        await database.run("UPDATE usuarios SET nombre = ?, telefono = ?, ingreso_recurrente = ?, frecuencia_pago = ?, dia_pago_nomina = ? WHERE id = ?", [nombre, telefono, ingresoRecurrente, frecuenciaPago, diaPagoNomina, user.id]);
         return sendJson(response, 200, { correcto: true });
+    }
+
+    if (request.method === "POST" && pathname === "/api/finanzas/reiniciar-periodo") {
+        const user = await requireUser(request, response);
+        if (!user) return;
+        const ahora = new Date();
+        const dia = Math.min(Number(user.dia_pago_nomina) || 1, new Date(ahora.getFullYear(), ahora.getMonth() + 1, 0).getDate());
+        let inicio = new Date(ahora.getFullYear(), ahora.getMonth(), dia);
+        if (ahora < inicio) inicio = new Date(ahora.getFullYear(), ahora.getMonth() - 1, dia);
+        if (user.frecuencia_pago === "quincenal") {
+            const segundoPago = new Date(inicio);
+            segundoPago.setDate(segundoPago.getDate() + 14);
+            if (ahora >= segundoPago) inicio = segundoPago;
+        }
+        const fechaInicio = `${inicio.getFullYear()}-${String(inicio.getMonth() + 1).padStart(2, "0")}-${String(inicio.getDate()).padStart(2, "0")}`;
+        await database.run("DELETE FROM movimientos WHERE usuario_id = ? AND fecha < ?", [user.id, fechaInicio]);
+        return sendJson(response, 200, { correcto: true, fechaInicio, frecuencia: user.frecuencia_pago });
     }
 
     if (request.method === "GET" && pathname === "/api/dashboard/summary") {
